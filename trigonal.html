@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trigonal Advanced Simulation - Group 4</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Mono&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0a0a0f; color: #e2e8f0; overflow: hidden; }
+        .glass { background: rgba(20, 20, 30, 0.8); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .mono { font-family: 'Space Mono', monospace; }
+        input[type="range"] { -webkit-appearance: none; width: 100%; height: 4px; background: #2d2d3f; border-radius: 5px; accent-color: #22c55e; }
+        .btn-opt { padding: 6px; border-radius: 6px; background: #1e1e2e; border: 1px solid #333; font-size: 0.7rem; transition: 0.3s; cursor: pointer; text-align: center; }
+        .btn-opt.active { background: #22c55e; color: #000; border-color: #22c55e; font-weight: bold; }
+        .mineral-btn { width: 100%; text-align: left; padding: 10px; border-radius: 8px; background: rgba(34, 197, 94, 0.05); border: 1px solid rgba(34, 197, 94, 0.2); transition: 0.2s; font-size: 0.75rem; }
+        .mineral-btn:hover { background: rgba(34, 197, 94, 0.15); border-color: #22c55e; }
+    </style>
+</head>
+<body class="flex h-screen w-full">
+
+    <aside class="w-72 h-full glass p-6 flex flex-col gap-6 z-20 overflow-y-auto">
+        <div>
+            <h1 class="text-xl font-bold text-green-500 tracking-tighter italic">TRIGONAL LAB</h1>
+            <p class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Group 4 • Fisika UNIMED</p>
+        </div>
+
+        <section class="space-y-4">
+            <h2 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-white/10 pb-2">Informasi Kristal</h2>
+            <div class="space-y-2 text-[12px] mono">
+                <div class="flex justify-between"><span>Sistem:</span> <span class="text-green-400">Trigonal</span></div>
+                <div class="flex justify-between"><span>Sisi a=b=c:</span> <span id="info-a" class="text-white">4.00 Å</span></div>
+                <div class="flex justify-between"><span>α=β=γ:</span> <span id="info-alpha" class="text-white">60.0°</span></div>
+                <div class="flex justify-between border-t border-white/5 pt-2 text-green-500">
+                    <span>Volume (V):</span> <span id="info-volume" class="font-bold">0.000 Å³</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="space-y-3">
+            <h2 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-white/10 pb-2">Contoh Mineral</h2>
+            <button class="mineral-btn" onclick="loadM(4.99, 46.1)"><b>Kalsit</b> (CaCO₃)<br><span class="text-[9px]">α = 46.1°</span></button>
+            <button class="mineral-btn" onclick="loadM(5.42, 55.3)"><b>Hematit</b> (Fe₂O₃)<br><span class="text-[9px]">α = 55.3°</span></button>
+            <button class="mineral-btn" onclick="loadM(4.13, 60.0)"><b>Arsenik</b> (As)<br><span class="text-[9px]">α = 60.0°</span></button>
+        </section>
+
+        <div class="mt-auto pt-4 text-[10px] text-slate-500 border-t border-white/5 italic">
+            Ines J.T | Juliana G. | Rut W.L.T
+        </div>
+    </aside>
+
+    <main id="viewport" class="flex-1 relative">
+        <div class="absolute bottom-6 left-6 flex gap-6 text-[10px] font-bold mono glass p-3 rounded-lg">
+            <div class="flex items-center gap-2"><span class="text-red-500">→</span> Vektor a</div>
+            <div class="flex items-center gap-2"><span class="text-green-500">→</span> Vektor b</div>
+            <div class="flex items-center gap-2"><span class="text-blue-500">→</span> Vektor c</div>
+        </div>
+    </main>
+
+    <aside class="w-80 h-full glass p-6 z-20 flex flex-col gap-6">
+        <h2 class="text-sm font-bold border-b border-white/5 pb-2">Parameter Unit Sel</h2>
+        
+        <div class="space-y-5">
+            <div class="space-y-2">
+                <div class="flex justify-between text-[11px] text-slate-400 italic"><span>Sisi (a=b=c)</span><span id="val-a" class="text-green-400 mono">4.00</span></div>
+                <input type="range" id="slider-a" min="2" max="6" step="0.01" value="4">
+            </div>
+            <div class="space-y-2">
+                <div class="flex justify-between text-[11px] text-slate-400 italic"><span>Sudut (α=β=γ)</span><span id="val-alpha" class="text-green-400 mono">60°</span></div>
+                <input type="range" id="slider-alpha" min="20" max="115" step="0.1" value="60">
+            </div>
+            <div class="space-y-2">
+                <div class="flex justify-between text-[11px] text-slate-400 italic"><span>Ukuran Atom</span><span id="val-size" class="text-green-400 mono">0.3</span></div>
+                <input type="range" id="slider-size" min="0.05" max="0.7" step="0.01" value="0.3">
+            </div>
+        </div>
+
+        <div class="space-y-4 pt-4 border-t border-white/5">
+            <h2 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Tampilan & Mode</h2>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="setMode('both')" id="m-both" class="btn-opt active">Atom & Garis</button>
+                <button onclick="setMode('atoms')" id="m-atoms" class="btn-opt">Hanya Atom</button>
+                <button onclick="setMode('lines')" id="m-lines" class="btn-opt">Hanya Garis</button>
+                <button onclick="toggleRotate()" id="btn-rot" class="btn-opt active">Rotasi: ON</button>
+            </div>
+            
+            <h2 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-4">Basis Atom</h2>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="setBasis(1)" id="b-1" class="btn-opt active">1 Atom</button>
+                <button onclick="setBasis(2)" id="b-2" class="btn-opt">2 Atom</button>
+            </div>
+        </div>
+    </aside>
+
+    <script>
+        let scene, camera, renderer, controls, crystal = new THREE.Group();
+        let isRot = true, mode = 'both', basisCount = 1;
+
+        function init() {
+            const vp = document.getElementById('viewport');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0a0f);
+
+            camera = new THREE.PerspectiveCamera(45, vp.clientWidth / vp.clientHeight, 0.1, 1000);
+            camera.position.set(12, 10, 12);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(vp.clientWidth, vp.clientHeight);
+            vp.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+
+            scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+            const pL = new THREE.PointLight(0xffffff, 1);
+            pL.position.set(10, 20, 10);
+            scene.add(pL);
+
+            // Garis Bidang Bawah (Grid Plane)
+            const grid = new THREE.GridHelper(20, 20, 0x1e1e2e, 0x1e1e2e);
+            grid.position.y = -4;
+            scene.add(grid);
+
+            // Sumbu Vektor a,b,c
+            const axes = new THREE.AxesHelper(5);
+            scene.add(axes);
+
+            scene.add(crystal);
+            update();
+            animate();
+        }
+
+        function update() {
+            crystal.clear();
+            const a = parseFloat(document.getElementById('slider-a').value);
+            const alphaDeg = parseFloat(document.getElementById('slider-alpha').value);
+            const size = parseFloat(document.getElementById('slider-size').value);
+            const alphaRad = (alphaDeg * Math.PI) / 180;
+
+            // Update UI
+            document.getElementById('val-a').innerText = a.toFixed(2);
+            document.getElementById('val-alpha').innerText = alphaDeg.toFixed(1) + "°";
+            document.getElementById('val-size').innerText = size.toFixed(2);
+            document.getElementById('info-a').innerText = a.toFixed(2) + " Å";
+            document.getElementById('info-alpha').innerText = alphaDeg.toFixed(1) + "°";
+
+            // Volume Calculation
+            const cosA = Math.cos(alphaRad);
+            const vol = Math.pow(a, 3) * Math.sqrt(1 - 3*Math.pow(cosA,2) + 2*Math.pow(cosA,3));
+            document.getElementById('info-volume').innerText = vol.toFixed(3) + " Å³";
+
+            // Vectors
+            const sinA = Math.sin(alphaRad);
+            const v1 = new THREE.Vector3(a, 0, 0);
+            const v2 = new THREE.Vector3(a * cosA, a * sinA, 0);
+            const x3 = a * cosA;
+            const y3 = a * (cosA - cosA * cosA) / sinA;
+            const z3 = Math.sqrt(Math.max(0, a * a - x3*x3 - y3*y3));
+            const v3 = new THREE.Vector3(x3, y3, z3);
+
+            const corners = [
+                new THREE.Vector3(0,0,0), v1.clone(), v2.clone(), v1.clone().add(v2),
+                v3.clone(), v3.clone().add(v1), v3.clone().add(v2), v1.clone().add(v2).add(v3)
+            ];
+            
+            const centerOffset = corners[7].clone().multiplyScalar(-0.5);
+            corners.forEach(p => p.add(centerOffset));
+
+            // Draw Atoms (Warna Hijau)
+            if (mode === 'both' || mode === 'atoms') {
+                const geo = new THREE.SphereGeometry(size, 32, 32);
+                const mat = new THREE.MeshPhongMaterial({ color: 0x22c55e, shininess: 90 });
+                corners.forEach(p => {
+                    const atom = new THREE.Mesh(geo, mat);
+                    atom.position.copy(p);
+                    crystal.add(atom);
+                    
+                    // Jika 2 Atom dipilih, tambahkan satu atom di tengah (basis)
+                    if (basisCount === 2) {
+                        const atom2 = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({color: 0x166534}));
+                        atom2.position.copy(p).add(v1.clone().add(v2).add(v3).multiplyScalar(0.25));
+                        crystal.add(atom2);
+                    }
+                });
+            }
+
+            // Draw Lines
+            if (mode === 'both' || mode === 'lines') {
+                const lMat = new THREE.LineBasicMaterial({ color: 0x475569 });
+                const links = [[0,1],[0,2],[1,3],[2,3],[4,5],[4,6],[5,7],[6,7],[0,4],[1,5],[2,6],[3,7]];
+                links.forEach(l => {
+                    const g = new THREE.BufferGeometry().setFromPoints([corners[l[0]], corners[l[1]]]);
+                    crystal.add(new THREE.Line(g, lMat));
+                });
+            }
+        }
+
+        function loadM(a, al) { document.getElementById('slider-a').value = a; document.getElementById('slider-alpha').value = al; update(); }
+        function setMode(m) { 
+            mode = m; 
+            document.querySelectorAll('[id^="m-"]').forEach(b => b.classList.remove('active'));
+            document.getElementById('m-'+m).classList.add('active');
+            update(); 
+        }
+        function setBasis(n) { 
+            basisCount = n; 
+            document.querySelectorAll('[id^="b-"]').forEach(b => b.classList.remove('active'));
+            document.getElementById('b-'+n).classList.add('active');
+            update(); 
+        }
+        function toggleRotate() { 
+            isRot = !isRot; 
+            document.getElementById('btn-rot').innerText = `Rotasi: ${isRot?'ON':'OFF'}`;
+            document.getElementById('btn-rot').classList.toggle('active');
+        }
+        function animate() { requestAnimationFrame(animate); controls.update(); if(isRot) crystal.rotation.y += 0.005; renderer.render(scene, camera); }
+        
+        document.querySelectorAll('input').forEach(i => i.addEventListener('input', update));
+        window.addEventListener('resize', () => {
+            const vp = document.getElementById('viewport');
+            camera.aspect = vp.clientWidth / vp.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(vp.clientWidth, vp.clientHeight);
+        });
+
+        init();
+    </script>
+</body>
+</html>
